@@ -1,0 +1,38 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Database=EnglishShadowingDB;Trusted_Connection=True;TrustServerCertificate=True"
+  },
+  "OpenAI": {
+    "AudioModel": "gpt-audio",
+    "TextModel": "gpt-4o-mini",
+    "ApiKey": ""
+  },
+  "AzureSpeech": {
+    "ApiKey": "",
+    "Region": ""
+  },
+  "PronunciationAssessment": {
+    "EnableOpenAiFallback": true,
+    "MaxAudioDurationSeconds": 30,
+    "ProviderTimeoutSeconds": 20,
+    "AzureProviderName": "azure-speech",
+    "OpenAiProviderName": "openai-fallback"
+  },
+  "VipStub": {
+    "Enabled": true
+  },
+  "Gamification": {
+    "SentenceCompletionExp": 20,
+    "FailedAttemptHeartCost": 1,
+    "HeartExchangeExpCost": 100,
+    "HeartExchangeAmount": 1,
+    "MaxHearts": 5,
+    "BusinessTimeZone": "Asia/Ho_Chi_Minh"
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}

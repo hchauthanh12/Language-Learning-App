@@ -1,0 +1,328 @@
+@model WebShadowing.Models.CourseLibraryViewModel
+@* Chức năng: trang Khóa học tổng, gồm giáo trình, Video Bank, card Bài AI và form tạo bài AI.
+   Phụ trách chính: Minh Anh. Hải Anh phối hợp dữ liệu bài học; Minh phối hợp API/schema bài AI. *@
+
+@{
+    ViewData["Title"] = "Thư viện bài học";
+    var curriculumCourses = Model.CurriculumCourses
+        .GroupBy(course => DisplayText.Fix(course.Title), StringComparer.OrdinalIgnoreCase)
+        .Select(group => group.First())
+        .ToList();
+    var allVideoLessons = Model.VideoBankCourses
+        .SelectMany(course => course.Lessons.Select(lesson => new { Course = course, Lesson = lesson }))
+        .GroupBy(item => DisplayText.Fix(item.Lesson.Title), StringComparer.OrdinalIgnoreCase)
+        .Select(group => group.First())
+        .OrderBy(item => item.Course.CourseId)
+        .ThenBy(item => item.Lesson.LessonOrder)
+        .ToList();
+}
+
+<div class="container py-4 animate-slide-up">
+    <div class="library-hero border border-slate-100 dark:border-slate-800 rounded-3xl py-3 px-5 md:py-4 md:px-6 shadow-sm mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-8 position-relative overflow-hidden" style="background-image: url('/images/banner.png'); background-size: cover; background-position: center right;">
+        <!-- Overlay for better text readability -->
+        <div class="position-absolute top-0 start-0 w-100 h-100 banner-overlay" style="z-index: 0;"></div>
+        
+        <div class="library-hero-copy position-relative" style="z-index: 1;">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <h1 class="h3 fw-extrabold mb-0 text-primary dark:text-blue-400">Thư viện bài học ShadowSpeak AI</h1>
+                <span class="badge rounded-pill px-3 py-1.5 d-inline-flex align-items-center shadow-sm" style="background: linear-gradient(135deg, #9810FA, #6366F1); color: white; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.5px;">
+                    @Model.LearningModeLabel
+                </span>
+            </div>
+            <p class="text-slate-700 dark:text-slate-300 small mb-0 fw-medium">Giáo trình chuẩn, Video Bank và bài học AI sắp ra mắt - tất cả mở cùng phòng luyện Shadowing / Dictation / IPA.</p>
+        </div>
+        <div class="library-search position-relative" style="z-index: 1;">
+            <span class="position-absolute top-50 start-0 translate-middle-y ps-3 text-slate-400" style="z-index: 10;">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+            </span>
+            <input type="text" id="lesson-search-input" onkeyup="filterLessons()" class="form-control rounded-pill border-slate-200 dark:border-slate-700 glass py-2.5 ps-5 text-sm shadow-sm library-search-input" placeholder="Tìm bài học..." style="color: var(--color-text);" />
+        </div>
+    </div>
+
+    @if (Model.IsError)
+    {
+        <div class="alert alert-danger d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                <span>@Model.ErrorMessage</span>
+            </div>
+            <a class="btn btn-sm btn-outline-danger rounded-pill fw-bold" asp-action="Index" asp-route-mode="@Model.LearningMode">Thử lại</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            <div class="col-lg-8 d-flex flex-column">
+                @if (Model.SavedAiLessons.Count > 0)
+                {
+                    <section class="library-block mb-4 animate-slide-up" data-library-block="saved-ai" style="order: 2;">
+                        <div class="mb-2 mt-4">
+                            <span class="text-10 font-extrabold uppercase tracking-widest text-purple-500">Bài đã lưu</span>
+                        </div>
+
+                        <div class="course-section mb-4" data-course-title="Bài đã lưu">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <div>
+                                    <h2 class="h5 fw-bold mb-1 text-slate-800 dark:text-slate-100">Bài đã lưu</h2>
+                                    <p class="text-muted small mb-0">Các bài học AI bạn đã tạo và lưu lại.</p>
+                                </div>
+                                <span class="text-purple-600 font-extrabold text-10 uppercase flex-shrink-0">@Model.SavedAiLessons.Count bài học</span>
+                            </div>
+
+                            <div class="scroll-row">
+                                @foreach (var lesson in Model.SavedAiLessons)
+                                {
+                                    var lessonDto = new WebShadowing.Models.LessonSummaryDto
+                                    {
+                                        LessonId = lesson.SavedLessonId,
+                                        Title = lesson.Title,
+                                        LessonOrder = lesson.Segments.Count,
+                                        Duration = 0,
+                                        HasContent = true,
+                                        Source = "ai"
+                                    };
+
+                                    var lessonViewData = new ViewDataDictionary(ViewData);
+                                    lessonViewData["CourseTitle"] = "Bài đã lưu";
+                                    lessonViewData["CourseDescription"] = "Bài học shadowing được tạo bởi AI.";
+                                    lessonViewData["CourseType"] = "ai";
+                                    lessonViewData["LearningMode"] = Model.LearningMode;
+                                    lessonViewData["LearningModeLabel"] = Model.LearningModeLabel;
+                                    lessonViewData["ModeIcon"] = "sparkles";
+                                    lessonViewData["IsAiLesson"] = true;
+
+                                    @await Html.PartialAsync("_LessonCard", lessonDto, lessonViewData)
+                                }
+                            </div>
+                        </div>
+                    </section>
+                }
+
+                <section class="library-block mb-4" data-library-block="curriculum" style="order: 4;">
+                    <div class="mb-2 mt-4">
+                        <span class="text-10 font-extrabold uppercase tracking-widest text-indigo-500">Giáo trình</span>
+                    </div>
+
+                    @if (curriculumCourses.Count > 0)
+                    {
+                        foreach (var course in curriculumCourses)
+                        {
+                            var courseViewData = new ViewDataDictionary(ViewData);
+                            courseViewData["LearningMode"] = Model.LearningMode;
+                            courseViewData["LearningModeLabel"] = Model.LearningModeLabel;
+                            courseViewData["ModeIcon"] = Model.ModeIcon;
+
+                            @await Html.PartialAsync("_CourseSection", course, courseViewData)
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            Chưa có giáo trình cho mục tiêu <strong>@Model.LearningModeLabel</strong> của bạn.
+                        </div>
+                    }
+                </section>
+
+                <section class="library-block mb-4" data-library-block="video-bank" style="order: 3;">
+                    <div class="d-flex justify-content-between align-items-center gap-3 mb-2 mt-4">
+                        <span class="text-10 font-extrabold uppercase tracking-widest text-pink-500">Video Bank</span>
+                        @if (allVideoLessons.Count > 0)
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill fw-bold video-toggle-btn"
+                                    onclick="toggleVideoBankAll(this)"
+                                    aria-expanded="false"
+                                    aria-controls="video-bank-all">
+                                Hiển thị tất cả
+                            </button>
+                        }
+                    </div>
+
+                    @if (allVideoLessons.Count > 0)
+                    {
+                        <div class="course-section" data-course-title="Video Bank">
+                            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                <div>
+                                    <h2 class="h5 fw-bold mb-1 text-slate-800 dark:text-slate-100">Video Bank</h2>
+                                    <p class="text-muted small mb-0">Một hàng video theo mục tiêu @Model.LearningModeLabel, kéo ngang để xem thêm.</p>
+                                </div>
+                                <span class="text-pink-600 font-extrabold text-10 uppercase flex-shrink-0">@allVideoLessons.Count video</span>
+                            </div>
+
+                            <div id="video-bank-row" class="scroll-row video-bank-row">
+                                @foreach (var item in allVideoLessons)
+                                {
+                                    var videoViewData = new ViewDataDictionary(ViewData);
+                                    videoViewData["CourseTitle"] = DisplayText.Fix(item.Course.Title);
+                                    videoViewData["CourseDescription"] = "Video luyện nghe và shadowing theo mục tiêu học.";
+                                    videoViewData["CourseType"] = item.Course.CourseType;
+                                    videoViewData["LearningMode"] = Model.LearningMode;
+                                    videoViewData["LearningModeLabel"] = "Video Bank";
+                                    videoViewData["ModeIcon"] = "play-circle";
+
+                                    @await Html.PartialAsync("_LessonCard", item.Lesson, videoViewData)
+                                }
+                            </div>
+
+                            <div id="video-bank-all" class="video-bank-all-grid d-none mt-3">
+                                @foreach (var item in allVideoLessons)
+                                {
+                                    var videoGridViewData = new ViewDataDictionary(ViewData);
+                                    videoGridViewData["CourseTitle"] = DisplayText.Fix(item.Course.Title);
+                                    videoGridViewData["CourseDescription"] = "Video luyện nghe và shadowing theo mục tiêu học.";
+                                    videoGridViewData["CourseType"] = item.Course.CourseType;
+                                    videoGridViewData["LearningMode"] = Model.LearningMode;
+                                    videoGridViewData["LearningModeLabel"] = "Video Bank";
+                                    videoGridViewData["ModeIcon"] = "play-circle";
+                                    videoGridViewData["CardClass"] = "video-grid-card";
+
+                                    @await Html.PartialAsync("_LessonCard", item.Lesson, videoGridViewData)
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            Chưa có video cho mục tiêu <strong>@Model.LearningModeLabel</strong> của bạn.
+                        </div>
+                    }
+                </section>
+
+                <section class="library-block ai-library-section mb-4" aria-labelledby="ai-library-title" style="order: 1;">
+                    <div class="ai-library-heading">
+                        <div>
+                            <span class="ai-library-kicker">AI LESSON STUDIO</span>
+                            <h2 id="ai-library-title">Bài AI</h2>
+                            <p>Bản nháp được giữ trong 24 giờ. Bài đã lưu không có thời hạn.</p>
+                        </div>
+                        <span id="ai-saved-count" class="ai-library-count">0 bài</span>
+                    </div>
+                    <div id="ai-saved-list" class="ai-library-grid" aria-live="polite">
+                        <div class="ai-library-loading">Đang tải bài học AI...</div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-lg-4">
+                <aside class="ai-prompt-panel position-sticky" style="top: 80px;" aria-label="Tạo bài học AI">
+                    <div class="ai-prompt-glow" aria-hidden="true"></div>
+
+                    <div class="ai-prompt-head">
+                        <div class="ai-prompt-orb">
+                            <i data-lucide="sparkles"></i>
+                        </div>
+                        <div>
+                            <span class="ai-prompt-kicker">AI LESSON STUDIO</span>
+                            <h4>Bài học AI</h4>
+                        </div>
+                    </div>
+
+                    <p class="ai-prompt-copy">
+                        Nhập chủ đề bạn cần luyện. AI tạo câu, bản dịch, IPA và audio theo mode <strong>@Model.LearningModeLabel</strong>.
+                    </p>
+
+                    <form id="ai-generator-form" class="ai-prompt-form">
+                        <div>
+                            <label for="ai-prompt-input">PROMPT NỘI DUNG</label>
+                            <textarea id="ai-prompt-input" rows="4" maxlength="1000" required class="form-control ai-prompt-textarea" placeholder="Ví dụ: phỏng vấn vị trí backend developer"></textarea>
+                        </div>
+
+                        <div>
+                            <label for="ai-level-input">SỐ CÂU</label>
+                            <select id="ai-level-input" class="form-select form-select-sm ai-prompt-select">
+                                <option value="6">6 câu · luyện nhanh</option>
+                                <option value="8" selected>8 câu · tiêu chuẩn</option>
+                                <option value="12">12 câu · chuyên sâu</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" id="generate-ai-btn" class="ai-prompt-button">
+                            <i data-lucide="sparkles"></i>
+                            <span>Tạo bài học</span>
+                        </button>
+                    </form>
+                    <p id="ai-generator-status" class="ai-generator-status" role="status" aria-live="polite"></p>
+                    <div id="ai-generator-skeleton" class="ai-generator-skeleton d-none" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <section id="ai-lesson-preview" class="ai-lesson-preview d-none" aria-labelledby="ai-preview-title">
+                        <div class="ai-preview-heading"><h5 id="ai-preview-title"></h5><button type="button" id="save-ai-lesson" class="btn btn-sm btn-primary">Lưu bài</button></div>
+                        <ol id="ai-preview-segments"></ol>
+                    </section>
+                </aside>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script defer src="~/js/lesson-ai-generator.js" asp-append-version="true"></script>
+    <script>
+        function filterLessons() {
+            const input = document.getElementById('lesson-search-input');
+            const query = input ? input.value.toLowerCase().trim() : '';
+
+            document.querySelectorAll('.lesson-card[data-title]').forEach(card => {
+                const title = (card.getAttribute('data-title') || '').toLowerCase();
+                const desc = (card.getAttribute('data-desc') || '').toLowerCase();
+                card.classList.toggle('d-none', !(title.includes(query) || desc.includes(query)));
+            });
+
+            document.querySelectorAll('.course-section').forEach(section => {
+                const filterableCards = section.querySelectorAll('.lesson-card[data-title]');
+                if (filterableCards.length === 0) return;
+
+                const visibleCards = section.querySelectorAll('.lesson-card[data-title]:not(.d-none)');
+                section.classList.toggle('d-none', visibleCards.length === 0);
+            });
+        }
+
+        function toggleVideoBankAll(button) {
+            const target = document.getElementById('video-bank-all');
+            const row = document.getElementById('video-bank-row');
+            if (!target) return;
+
+            const isHidden = target.classList.toggle('d-none');
+            if (row) {
+                row.classList.toggle('d-none', !isHidden);
+            }
+            button.setAttribute('aria-expanded', String(!isHidden));
+            button.textContent = isHidden ? 'Hiển thị tất cả' : 'Thu gọn';
+        }
+
+        async function deleteAiCard(event, button) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!confirm("Bạn có chắc chắn muốn xóa bài học AI này không? Thao tác này không thể hoàn tác.")) {
+                return;
+            }
+
+            const savedLessonId = button.getAttribute("data-saved-lesson-id");
+            if (!savedLessonId) return;
+
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/ai-lessons/${savedLessonId}`, {
+                    method: "DELETE"
+                });
+                if (response.ok) {
+                    const card = button.closest(".lesson-card");
+                    if (card) {
+                        const section = card.closest(".course-section");
+                        card.remove();
+                        if (section && section.querySelectorAll(".lesson-card").length === 0) {
+                            const block = section.closest("[data-library-block='saved-ai']");
+                            if (block) block.remove();
+                        }
+                    }
+                } else {
+                    alert("Không thể xóa bài học. Vui lòng thử lại.");
+                    button.disabled = false;
+                }
+            } catch (err) {
+                console.error("Lỗi khi xóa bài học:", err);
+                alert("Có lỗi xảy ra khi xóa bài học.");
+                button.disabled = false;
+            }
+        }
+    </script>
+}

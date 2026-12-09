@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ShadowSpeak AI</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/WebShadowing.styles.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100 has-bottom-nav @(User.Identity?.IsAuthenticated == true ? "nav-logged-in" : "") @(ViewContext.RouteData.Values["action"]?.ToString() == "Authen" ? "auth-shell-body" : "")" data-bs-no-jquery>
+    @{ 
+        var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        var isCoursesActive = action is "Index" or "LessonDetail";
+        var isStatsActive = action == "Stats";
+        var isSettingsActive = action == "Settings";
+    }
+
+    <header>
+        <nav class="navbar navbar-expand-lg app-navbar mb-3 py-2">
+            <div class="container-fluid px-4 app-navbar-inner">
+                <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2 flex-shrink-0" aria-hidden="true">
+                        <g filter="url(#filter0_dd_logo)">
+                            <path d="M3 12C3 6.47715 7.47715 2 13 2H24.9894C30.5123 2 34.9894 6.47715 34.9894 12V23.9894C34.9894 29.5123 30.5123 33.9894 24.9894 33.9894H13C7.47715 33.9894 3 29.5123 3 23.9894V12Z" fill="#9810FA" shape-rendering="crispEdges"/>
+                            <g clip-path="url(#clip0_logo)">
+                                <path d="M10.668 16.3296V18.8277" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M13.9985 12.9985V22.1583" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M17.3296 10.5005V25.4892" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M20.6602 14.6641V20.493" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M23.9912 12.166V22.9912" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M27.3218 16.3296V18.8277" stroke="white" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+                        <defs>
+                            <filter id="filter0_dd_logo" x="0" y="0" width="37.9893" height="37.9893" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                                <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+                                <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+                                <feOffset dy="1"/>
+                                <feGaussianBlur stdDeviation="1"/>
+                                <feComposite in2="hardAlpha" operator="out"/>
+                                <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.1 0"/>
+                                <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow"/>
+                                <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow" result="shape"/>
+                            </filter>
+                            <clipPath id="clip0_logo">
+                                <rect width="19.9849" height="19.9849" fill="white" transform="translate(9.00244 8.00244)"/>
+                            </clipPath>
+                        </defs>
+                    </svg>
+                    <span class="fw-bold fs-5 navbar-brand-text" style="color: #9810FA; letter-spacing: -0.5px;">
+                        ShadowSpeak <span class="brand-subtitle" style="font-weight: 500;">AI</span>
+                    </span>
+                </a>
+
+                <ul class="navbar-nav custom-nav-center app-nav-tabs d-none d-lg-flex mb-0">
+                    <li class="nav-item">
+                        <a class="nav-link custom-tab @(isCoursesActive ? "active" : "")" asp-controller="Home" asp-action="Index">Khóa học</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link custom-tab @(isStatsActive ? "active" : "")" asp-controller="Home" asp-action="Stats">Tiến trình &amp; Thẻ nhớ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link custom-tab @(isSettingsActive ? "active" : "")" asp-controller="Home" asp-action="Settings">Tài khoản</a>
+                    </li>
+                </ul>
+
+                <div class="d-none d-lg-flex align-items-center custom-nav-right gap-1 nav-desktop-tools">
+                    <div class="d-flex align-items-center gap-2 user-nav-stats nav-logged-in-only">
+                        @await Component.InvokeAsync("UserNavStats")
+                    </div>
+
+                    <div class="vr mx-1 text-secondary opacity-25 align-self-center nav-tools-divider nav-logged-in-only"></div>
+
+                    <button class="btn btn-link p-0 shadow-none btn-theme-toggle btn-theme-toggle--compact" type="button" title="Chế độ tối/sáng" aria-label="Chuyển dark/light mode">
+                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon-moon" aria-hidden="true">
+                                <path d="M17.9924 10.498C16.9986 11.4919 16.4403 12.8398 16.4403 14.2452C16.4403 15.6507 16.9986 16.9986 17.9924 17.9924C18.9862 18.9862 20.3341 19.5445 21.7396 19.5445C23.145 19.5445 24.4929 18.9862 25.4867 17.9924C25.4867 19.4746 25.0472 20.9236 24.2237 22.156C23.4002 23.3885 22.2298 24.349 20.8603 24.9163C19.4909 25.4835 17.9841 25.6319 16.5303 25.3427C15.0766 25.0536 13.7412 24.3398 12.6931 23.2917C11.645 22.2436 10.9312 20.9082 10.6421 19.4545C10.3529 18.0007 10.5013 16.4938 11.0685 15.1244C11.6358 13.755 12.5963 12.5846 13.8288 11.7611C15.0612 10.9376 16.5101 10.498 17.9924 10.498Z" stroke="#90A1B9" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon-sun d-none" aria-hidden="true">
+                                <path d="M9.99293 13.3233C11.8325 13.3233 13.3237 11.832 13.3237 9.99244C13.3237 8.15288 11.8325 6.66162 9.99293 6.66162C8.15337 6.66162 6.66211 8.15288 6.66211 9.99244C6.66211 11.832 8.15337 13.3233 9.99293 13.3233Z" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M9.99219 1.66553V3.33094" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M9.99219 16.6543V18.3197" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M4.10547 4.10547L5.27958 5.27958" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M14.7051 14.7056L15.8792 15.8797" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M1.66504 9.99268H3.33045" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M16.6543 9.99268H18.3197" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M5.27958 14.7056L4.10547 15.8797" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M15.8792 4.10547L14.7051 5.27958" stroke="#FFD000" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+
+                        <a class="btn btn-sm btn-outline-primary nav-login-btn nav-guest-only" asp-controller="Home" asp-action="Authen">Đăng nhập</a>
+                        <form class="nav-logged-in-only" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-link p-0 shadow-none btn-logout btn-logout--compact" title="Đăng xuất" aria-label="Đăng xuất">
+                                <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path d="M15.4943 25.4867H12.1635C11.7218 25.4867 11.2982 25.3113 10.9858 24.9989C10.6735 24.6866 10.498 24.263 10.498 23.8213V12.1635C10.498 11.7218 10.6735 11.2982 10.9858 10.9858C11.2982 10.6735 11.7218 10.498 12.1635 10.498H15.4943" stroke="#90A1B9" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M21.3232 22.1561L25.4868 17.9926L21.3232 13.8291" stroke="#90A1B9" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M25.4866 17.9927H15.4941" stroke="#90A1B9" stroke-width="1.66541" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </form>
+                </div>
+            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="mobile-gamification-bar d-lg-none">
+                    @await Component.InvokeAsync("UserNavStats", new { variant = "mobile" })
+                </div>
+            }
+        </nav>
+    </header>
+
+    <div class="container flex-grow-1">
+        <main role="main" class="app-main pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="app-footer py-3 mt-auto d-none d-lg-block">
+        <div class="container text-center small">
+            &copy; 2026 - ShadowSpeak AI -
+            <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Privacy</a>
+        </div>
+    </footer>
+
+    <partial name="_BottomNav" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
